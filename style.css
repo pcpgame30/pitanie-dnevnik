@@ -33,3 +33,4 @@ input{background:var(--surface-2);border:1px solid var(--border);color:var(--tex
 .entries .kbju{color:var(--muted);font-size:.85rem}
 .entries .del{background:none;border:none;color:var(--crit);font-size:1.1rem;cursor:pointer;padding:.2rem .4rem}
 .section-title{margin:0 0 .6rem;font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.entries .edit{background:none;border:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:.2rem .4rem}
