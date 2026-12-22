@@ -52,17 +52,6 @@ DP.addEntry = function (date, name, kcal, p, f, c) {
   });
   DP.save();
 };
-DP.updateEntry = function (id, fields) {
-  var e = null;
-  DP.state.entries.forEach(function (x) { if (x.id === id) e = x; });
-  if (!e) return;
-  e.name = fields.name;
-  e.kcal = fields.kcal;
-  e.p = fields.p;
-  e.f = fields.f;
-  e.c = fields.c;
-  DP.save();
-};
 DP.deleteEntry = function (id) {
   DP.state.entries = DP.state.entries.filter(function (e) { return e.id !== id; });
   DP.save();
