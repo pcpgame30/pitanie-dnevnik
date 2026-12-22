@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Дневник питания — КБЖУ-трекер</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div class="wrap">
@@ -43,6 +43,12 @@
 <ul id="entriesList" class="entries"></ul>
 </div>
 <div class="card">
+<h2 class="section-title">Подбор продуктов по КБЖУ</h2>
+<p class="hint">Что осталось добрать до целей за сегодня — и какие продукты это закрыт.</p>
+<button class="btn primary" id="suggestBtn" type="button">Рассчитать</button>
+<div id="suggestBox"></div>
+</div>
+<div class="card">
 <h2 class="section-title">Цели на день</h2>
 <form id="goalsForm">
 <label>ккал<input id="gKcal" type="number" min="0" step="10"></label>
@@ -53,7 +59,8 @@
 </form>
 </div>
 </div>
-<script src="app1.js?v=2"></script>
-<script src="app2.js?v=2"></script>
+<script src="app1.js?v=3"></script>
+<script src="app2.js?v=3"></script>
+<script src="app3.js?v=3"></script>
 </body>
 </html>
