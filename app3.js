@@ -1,82 +1,223 @@
 (function (DP) {
 "use strict";
-function applyTheme(t) {
-document.documentElement.setAttribute("data-theme", t);
-document.getElementById("iconSun").style.display = t === "dark" ? "" : "none";
-document.getElementById("iconMoon").style.display = t === "dark" ? "none" : "";
-DP.renderCharts();
+var $ = function (id) { return document.getElementById(id); };
+
+// База продуктов: [название, ккал, Б, Ж, У — на 100 г]
+var FOODS = [
+["Куриная грудка",165,31,3.6,0],["Куриное бедро",209,26,11,0],["Куриная печень",116,20.4,4.8,0.7],
+["Говядина постная",187,26,9,0],["Говядина тушёная",173,21,9.5,0.5],["Индейка филе",137,28,2,0],
+["Свинина нежирная",242,16,19,0],["Кролик",194,20,12,0],
+["Лосось",208,20,13,0],["Треска",82,18,0.7,0],["Минтай",78,16,0.7,0],["Сельдь",193,18,13,0],
+["Сёмга",225,18,16,0],["Тунец консервированный",116,26,1,0],["Тунец свежий",134,27,2,0],
+["Кальмар",82,15.6,2.1,2.2],["Креветки",95,20,1.5,0.5],["Мойва",157,17,9.5,0],
+["Шпроты",248,17,19,0.6],["Сардины консервированные",213,21,14,0],["Лосось слабосолёный",163,13,11,0],
+["Яйцо куриное",157,13,11,0.7],["Яичный белок",48,11,0.2,0.7],["Яичный желток",322,16,27,3.6],
+["Творог 0%",76,13,0.2,3.3],["Творог 2%",94,16.6,2,3.3],["Творог 5%",121,17,5,3],
+["Творог 9%",159,16,9,3],["Творог обезжиренный",76,13,0.2,3.3],
+["Йогурт натуральный",60,4.3,3.5,4.5],["Йогурт питьевой",70,4,2,9],["Кефир 1%",42,3,1,4],
+["Кефир 3.2%",56,3,3.2,4],["Ряженка",52,3,3.5,4.4],["Простоквашино",58,3,3.2,4.7],
+["Молоко 0.5%",41,3.4,0.5,4.7],["Молоко 1.5%",48,3,1.5,4.7],["Молоко 2%",54,3,2,4.8],
+["Молоко 3.2%",60,3,3.2,4.7],["Молоко сгущённое",321,7.2,11,53],["Сметана 15%",158,2.8,15,3],
+["Сметана 20%",206,2.6,20,3],["Сливки 10%",118,2.8,10,4],["Сливки 20%",197,2.8,20,4],
+["Сыр твёрдый",364,25,29,0.5],["Сыр полутвёрдый",300,25,22,0.5],["Сыр адыгейский",256,18,19,1.7],
+["Сыр моцарелла",280,20,21,1.5],["Сыр голубой",353,21,29,0.4],["Сулугуни",293,21,23,0],
+["Сироп шёкольный",650,8,33,55],["Шоколад тёмный",539,7.7,30,55],["Шоколад молочный",554,9,33,57],
+["Шоколад белый",562,7,35,58],["Конфеты шоколадные",480,6,25,58],["Зефир",328,0.8,0.1,81],
+["Пастила",339,0.5,0.3,86],["Печенье овсяное",437,7,15,70],["Пряники",360,5,5,77],
+["Батончик протеиновый",380,30,10,35],["Мёд",304,0.8,0,82],["Варенье",279,0.4,0.1,72],
+["Гречка сухая",343,12.6,3.3,62],["Гречка отварная",110,4,1.1,21],
+["Рис сухой",344,7.1,0.9,72],["Рис отварной",130,2.7,0.3,28],
+["Овсянка сухая",366,12.3,6.2,66],["Овсянка варёная на воде",88,3,1.7,15],
+["Овсянка варёная на молоке",110,3.4,3.4,16],["Геркулес",342,11.5,5.9,61],
+["Манка сухая",333,11.2,1,71],["Манная каша на воде",108,3.2,1.3,21],
+["Перловка сухая",315,9.9,1.4,67],["Перловка отварная",108,3,0.4,23],
+["Бу Bulgur",342,11.8,1.3,76],["Киноа сухая",368,14,6,64],["Киноа отварная",120,4.4,1.9,21],
+["Пшеничная каша варёная",115,3.7,1.2,23],["Макароны сухие",344,11.7,1.5,68],
+["Макароны отварные",115,4,0.9,23],["Лапша варёная",112,3.9,0.9,22],
+["Хлеб белый",265,9,3.2,49],["Хлеб ржаной",250,8.3,3.3,47],["Хлеб цельнозерновой",249,8.6,3.4,45],
+["Лаваш тонкий",275,9.2,1.3,57],["Тортилья пшеничная",323,6,6,54],
+["Батут",300,9,8,50],["Сухари панировочные",364,12,5,73],
+["Картофель сырой",77,2,0.1,17],["Картофель отварной",87,2,0.2,18],["Картофель жареный",192,2.5,9,26],
+["Пюре картофельное",118,2,3.5,19],["Картофель фри",312,4,15,41],
+["Морковь",43,1.3,0.1,9.7],["Свёкла",43,1.6,0.1,9.9],["Капуста белокочанная",27,1.8,0.1,6],
+["Капуста цветная",25,2.1,0.3,6.6],["Капуста брокколи",34,2.8,0.4,7],["Брокколи замороженная",29,2.4,0.3,6.6],
+["Помидоры",20,1.1,0.2,4.2],["Огурцы",15,0.8,0.1,2.8],["Перец сладкий",27,1.3,0.1,6],
+["Баклажаны",24,1.2,0.1,6],["Кабачки",24,0.6,0.2,4.6],["Тыква",26,1,0.1,6.5],
+["Салат листовой",17,1.5,0.2,2.4],["Салат айсберг",14,0.9,0.1,2.9],["Шпинат",23,2.9,0.4,3.6],
+["Редис",20,1.2,0.1,3.8],["Репa",29,1.5,0.2,6.2],["Сельдерей стебель",14,0.7,0.2,3],
+["Свёкла варёная",48,1.7,0.2,10.8],["Фасоль консервированная",85,5,0.5,15],
+["Фасоль сухая",334,21,2,60],["Фасоль отварная",113,8,0.5,20],["Горошек консервированный",72,5,0.4,12],
+["Кукуруза консервированная",94,3.1,1.6,19],["Майонез 30%",608,1.6,60,6.6],
+["Майонез 50%",707,1,70,5],["Кетчуп",108,1.7,0.1,25],["Горчица",94,5.5,5.8,5.4],
+["Соус соевый",63,5,0,10],["Арахис",567,26,49,16],["Грецкий орех",654,15,61,14],
+["Миндаль",579,21,50,22],["Фундук",628,15,61,17],["Кешью",553,18,44,30],
+["Фисташки",560,20,45,19],["Семечки подсолнуха",584,21,53,20],["Семечки тыквенные",559,30,49,11],
+["Масло оливковое",884,0,100,0],["Масло подсолнечное",899,0,100,0],["Масло сливочное",748,0.9,82,0.6],
+["Маргарин",735,0.2,80,0.8],["Масло гхи",894,0,99.7,0],
+["Банан",89,1.5,0.5,23],["Яблоки",52,0.4,0.4,14],["Груши",57,0.8,0.4,15],
+["Апельсины",47,0.9,0.2,9.4],["Мандарины",53,0.8,0.5,10.4],["Лимоны",29,1.1,0.3,3.3],
+["Виноград",69,0.7,0.2,18],["Груша",57,0.8,0.4,15],["Персики",39,0.9,0.3,11],
+["Абрикос",48,1.4,0.1,11],["Слива",62,0.8,0.2,11],["Вишня",50,1.1,0.2,12],
+["Черешня",63,1.4,0.2,16],["Ананас",50,0.5,0.1,13],["Манго",60,0.8,0.4,15],
+["Киви",61,1.1,0.5,14],["Гранат",83,1.7,1.2,19],["Грейпфрут",42,0.8,0.1,8],
+["Арбуз",30,0.6,0.2,7.6],["Дыня",35,0.9,0.3,7.9],["Клубника",41,0.8,0.4,7.7],
+["Смородина",43,1.4,0.4,8.6],["Черника",51,1.3,0.5,10.3],["Малина",58,1.4,0.5,11],
+["Черника frozen",52,1.2,0.5,10.4],["Голубика",57,0.7,0.3,14],["Виноград без косточек",69,0.7,0.2,18],
+["Сок апельсиновый",45,0.7,0.2,10.4],["Сок яблочный",46,0.1,0.1,11],
+["Сок вишнёвый",50,0.6,0.1,12],["Сок вишнёвый стом",50,0.6,0.1,13.3],
+["Нектар абрикосовый",47,0.3,0.1,11],["Кола",42,0.1,0,10.6],["Лимонад",39,0,0,9.8],
+["Чай сладкий",27,0,0,6.7],["Кофе с молоком",35,1.2,1.4,4],["Пиво",43,0.5,0,3.6],
+["Вино красное",67,0.1,0,2.6],["Шампанское",84,0.2,0,5],["Энергетик",45,0,0,11]
+];
+
+function fmt(n) { return String(Math.round(n * 10) / 10); }
+function norm(s) {
+  return s.toLowerCase().replace(/ё/g, "е").replace(/[^\wа-я ]/g, " ").replace(/\s+/g, " ").trim();
 }
-function renderGoals() {
-var g = DP.state.goals;
-document.getElementById("gKcal").value = g.kcal;
-document.getElementById("gP").value = g.p;
-document.getElementById("gF").value = g.f;
-document.getElementById("gC").value = g.c;
+// грубое усечение русских окончаний: "сыра"->"сыр", "белка"->"белк"
+var ENDS = ["ов","ем","ам","ом","им","ах","ях","ой","ей","ий","ый","ая","яя","ое","ее","ие","ые","ои","ею","ую","юю","а","я","ы","и","е","о","у","ю","ь"];
+function stem(w) {
+  if (w.length < 4) return w;
+  for (var i = 0; i < ENDS.length; i++) {
+    var e = ENDS[i];
+    if (w.slice(-e.length) === e && w.length - e.length >= 3) return w.slice(0, w.length - e.length);
+  }
+  return w;
 }
-function shiftDay(n) {
-DP.selectedDate = DP.addDays(DP.selectedDate, n);
-DP.renderAll();
+function stems(s) { return s.split(" ").map(stem); }
+
+// Разбор строки вида "40гр сыра": граммы + название.
+function parseName(raw) {
+  var s = norm(raw);
+  var grams = null;
+  var m = s.match(/(\d+(?:[.,]\d+)?)\s*(г|гр|грамм|г\.?|кг)/);
+  if (m) {
+    grams = parseFloat(m[1].replace(",", "."));
+    if (/кг/.test(m[2])) grams *= 10;
+    s = s.replace(m[0], " ").trim();
+  } else {
+    var m2 = s.match(/^(\d+(?:[.,]\d+)?)\s*(г|гр|грамм)/);
+    if (m2) { grams = parseFloat(m2[1].replace(",", ".")); s = s.replace(m2[0], " ").trim(); }
+  }
+  var ml = null;
+  var m3 = s.match(/(\d+(?:[.,]\d+)?)\s*(мл|мл\.?|литр)/);
+  if (m3) { ml = parseFloat(m3[1].replace(",", ".")); s = s.replace(m3[0], " ").trim(); }
+  // «творог 5%, 150 г»: граммы могут идти после процента жирности
+  var m4 = s.match(/(\d+(?:[,\.]\d+)?)\s*(г|гр|грамм)\s*$/);
+  if (m4 && grams == null) { grams = parseFloat(m4[1].replace(",", ".")); s = s.replace(m4[0], " ").trim(); }
+  // убрать слова-обёртки и числительные ("4 шт", "стакан", ...)
+  s = s.replace(/\d+\s*(шт|штука|стакан|порц\w*|ложк\w*|столов\w*)/g, " ").trim();
+  return { grams: grams, ml: ml, name: s };
 }
-function renderAll() {
-DP.renderSummary();
-DP.renderEntries();
-DP.renderCharts();
+
+// Поиск продукта в базе по названию (точное → частичное).
+function findFood(name) {
+  var n = norm(name);
+  if (!n) return null;
+  var best = null, bestScore = 0;
+  FOODS.forEach(function (f) {
+    var fn = norm(f[0]);
+    var sc = 0;
+    if (fn === n) sc = 1e9;
+    else if (fn.indexOf(n) !== -1 || n.indexOf(fn) !== -1) sc = Math.min(fn.length, n.length);
+    else {
+      // совпадение по корню любого длинного слова (с учётом окончаний)
+      var fw = stems(fn), nw = stems(n);
+      for (var i = 0; i < fw.length; i++) {
+        if (fw[i].length <= 2) continue;
+        for (var j = 0; j < nw.length; j++) {
+          if (nw[j].length <= 2) continue;
+          var a = Math.min(fw[i].length, nw[j].length);
+          if (fw[i].slice(0, a) === nw[j].slice(0, a) && fw[i].length / 2 > sc) sc = fw[i].length / 2;
+        }
+      }
+    }
+    if (sc > bestScore) { best = f; bestScore = sc; }
+  });
+  return best;
 }
-DP.applyTheme = applyTheme;
-DP.renderAll = renderAll;
-document.getElementById("themeToggle").addEventListener("click", function () {
-var next = DP.effectiveTheme() === "dark" ? "light" : "dark";
-localStorage.setItem(DP.LS_THEME, next);
-applyTheme(next);
-});
-document.getElementById("settingsBtn").addEventListener("click", function () {
-var card = document.getElementById("goalsCard");
-card.hidden = !card.hidden;
-if (!card.hidden) { renderGoals(); document.getElementById("gKcal").focus(); }
-});
-document.getElementById("goalsCancel").addEventListener("click", function () {
-document.getElementById("goalsCard").hidden = true;
-});
-document.getElementById("goalsForm").addEventListener("submit", function (ev) {
-ev.preventDefault();
-DP.state.goals = {
-kcal: Math.max(0, Number(document.getElementById("gKcal").value) || 0),
-p: Math.max(0, Number(document.getElementById("gP").value) || 0),
-f: Math.max(0, Number(document.getElementById("gF").value) || 0),
-c: Math.max(0, Number(document.getElementById("gC").value) || 0)
+
+// Автоматический расчёт: возвращает {name, kcal, p, f, c, auto} или null.
+DP.autoCalc = function (raw) {
+  var parsed = parseName(raw);
+  var food = findFood(parsed.name);
+  if (!food) return null;
+  var mult;
+  if (parsed.grams != null) mult = parsed.grams / 100;
+  else if (parsed.ml != null) mult = parsed.ml / 100;
+  else mult = 1; // без граммовок — расчёт на 100 г
+  return {
+    name: raw.trim(),
+    kcal: Math.round(food[1] * mult * 10) / 10,
+    p: Math.round(food[2] * mult * 10) / 10,
+    f: Math.round(food[3] * mult * 10) / 10,
+    c: Math.round(food[4] * mult * 10) / 10,
+    auto: true,
+    per100: food
+  };
 };
-DP.save();
-document.getElementById("goalsCard").hidden = true;
-renderAll();
-});
-document.getElementById("prevDay").addEventListener("click", function () { shiftDay(-1); });
-document.getElementById("nextDay").addEventListener("click", function () { shiftDay(1); });
-document.getElementById("todayBtn").addEventListener("click", function () {
-DP.selectedDate = DP.today;
-renderAll();
-});
-document.getElementById("selectedDate").addEventListener("change", function () {
-if (this.value) { DP.selectedDate = this.value; renderAll(); }
-});
-document.getElementById("addForm").addEventListener("submit", function (ev) {
-ev.preventDefault();
-var entry = {
-id: "e-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
-date: document.getElementById("fDate").value,
-name: document.getElementById("fName").value.trim(),
-kcal: Number(document.getElementById("fKcal").value) || 0,
-p: Number(document.getElementById("fP").value) || 0,
-f: Number(document.getElementById("fF").value) || 0,
-c: Number(document.getElementById("fC").value) || 0
+
+function remaining() {
+  var t = DP.dayTotals(DP.todayYmd()), g = DP.state.goals;
+  return { kcal: Math.max(0, g.kcal - t.kcal), p: Math.max(0, g.p - t.p), f: Math.max(0, g.f - t.f), c: Math.max(0, g.c - t.c) };
+}
+function score(f, r) {
+  var k = r.kcal / 100, p = r.p / 100, fa = r.f / 100, c = r.c / 100;
+  if (k <= 0 && p <= 0 && fa <= 0 && c <= 0) return -1;
+  var s = 0;
+  s += Math.min(f[1], k > 0 ? k : k + 300) / (k > 0 ? k : 300);
+  if (p > 0) s += 2 * Math.min(f[2], p) / p;
+  if (fa > 0) s += Math.min(f[3], fa) / fa;
+  if (c > 0) s += Math.min(f[4], c) / c;
+  return s;
+}
+function suggest() {
+  var r = remaining();
+  var box = $("suggestBox");
+  box.innerHTML = "";
+  var note = document.createElement("p");
+  note.className = "hint";
+  if (r.kcal <= 0 && r.p <= 0 && r.f <= 0 && r.c <= 0) {
+    note.textContent = "Цели на сегодня уже закрыты — добавлять нечего.";
+    box.appendChild(note); return;
+  }
+  var miss = [];
+  if (r.kcal > 0) miss.push("ккал " + fmt(r.kcal));
+  if (r.p > 0) miss.push("Б " + fmt(r.p) + " г");
+  if (r.f > 0) miss.push("Ж " + fmt(r.f) + " г");
+  if (r.c > 0) miss.push("У " + fmt(r.c) + " г");
+  note.textContent = "Осталось добрать: " + miss.join(", ") + ". Подходящие продукты:";
+  box.appendChild(note);
+  var ranked = FOODS.map(function (f) { return [f, score(f, r)]; })
+    .filter(function (x) { return x[1] >= 0; })
+    .sort(function (a, b) { return b[1] - a[1]; })
+    .slice(0, 6);
+  var ul = document.createElement("ul");
+  ul.className = "entries suggest";
+  ranked.forEach(function (x) {
+    var f = x[0];
+    var li = document.createElement("li");
+    var nm = document.createElement("span");
+    nm.className = "nm"; nm.textContent = f[0];
+    var kb = document.createElement("span");
+    kb.className = "kbju";
+    kb.textContent = fmt(f[1]) + " ккал · Б" + fmt(f[2]) + " · Ж" + fmt(f[3]) + " · У" + fmt(f[4]) + " / 100 г";
+    var add = document.createElement("button");
+    add.className = "btn primary"; add.type = "button"; add.textContent = "+ в дневник";
+    add.addEventListener("click", function () {
+      DP.addEntry(DP.todayYmd(), f[0], f[1], f[2], f[3], f[4]);
+      if (renderRef) renderRef();
+      suggest();
+    });
+    li.appendChild(nm); li.appendChild(kb); li.appendChild(add);
+    ul.appendChild(li);
+  });
+  box.appendChild(ul);
+}
+
+var renderRef = null;
+DP.initSuggest = function (render) {
+  renderRef = render;
+  $("suggestBtn").addEventListener("click", suggest);
 };
-if (!entry.name || !entry.date) return;
-DP.state.entries.push(entry);
-DP.save();
-DP.selectedDate = entry.date;
-this.reset();
-renderAll();
-document.getElementById("fName").focus();
-});
-applyTheme(DP.effectiveTheme());
-renderAll();
 })(window.DP);
