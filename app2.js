@@ -74,6 +74,10 @@ $("addForm").addEventListener("submit", function (ev) {
   var name = $("fName").value.trim();
   if (!name) return;
   var v = { name: name, kcal: +$("fKcal").value || 0, p: +$("fP").value || 0, f: +$("fF").value || 0, c: +$("fC").value || 0 };
+  if (!v.kcal && !v.p && !v.f && !v.c && DP.autoCalc) {
+    var auto = DP.autoCalc(name);
+    if (auto) { v.kcal = auto.kcal; v.p = auto.p; v.f = auto.f; v.c = auto.c; }
+  }
   if (editingId) { DP.updateEntry(editingId, v); stopEdit(); }
   else DP.addEntry(current, v.name, v.kcal, v.p, v.f, v.c);
   this.reset(); $("fName").focus(); render();
@@ -100,6 +104,7 @@ $("themeToggle").addEventListener("click", function () {
   $("themeToggle").textContent = th === "dark" ? "☀" : "☾";
   var g = DP.state.goals;
   $("gKcal").value = g.kcal; $("gP").value = g.p; $("gF").value = g.f; $("gC").value = g.c;
+  if (DP.initSuggest) DP.initSuggest(render);
   render();
 })();
 })(window.DP);
